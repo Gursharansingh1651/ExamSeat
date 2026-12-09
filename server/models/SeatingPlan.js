@@ -97,4 +97,18 @@ const seatingPlanSchema = new mongoose.Schema(
   }
 );
 
-module.exports = mongoose.model("SeatingPlan", seatingPlanSchema);
+const createModel = require("../lib/createModel");
+
+module.exports = createModel(mongoose.model("SeatingPlan", seatingPlanSchema), {
+  defaults: {
+    status: "Generated",
+    generatedAt: () => new Date().toISOString(),
+    constraints: () => ({
+      avoidSameSectionAdjacency: true,
+      avoidSameSubjectAdjacency: true,
+    }),
+    rooms: () => [],
+    assignments: () => [],
+    unassignedStudentIds: () => [],
+  },
+});

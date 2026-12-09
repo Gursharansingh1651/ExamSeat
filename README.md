@@ -1,88 +1,45 @@
-# 🎓 ExamSeat 🪑
+# ExamSeat
 
-### Dynamic Exam Seating & Conflict Resolver
+ExamSeat is a web app for managing exam seating plans. Teachers can add students, configure rooms, create exams, assign candidates and rooms, generate seating charts with adjacency checks, and finalize plans. Once a plan is finalized, students can sign in to look up their assigned room and seat.
 
-Manage exams, rooms, and students — then create seating plans with fewer adjacency conflicts.
-
-✨ **ST2** · 🌐 Vanilla JavaScript · ⚙️ Express · 🍃 MongoDB · 🔑 JWT · 🛡️ bcryptjs
-
----
-
-## Contents
-
-- [Overview](#overview)
-- [Features](#features)
-- [How it works](#how-it-works)
-- [Get started](#get-started)
-- [Accounts and authentication](#accounts-and-authentication)
-- [API reference](#api-reference)
-- [Try it in Postman](#try-it-in-postman)
-- [MongoDB data](#mongodb-data)
-- [Project structure](#project-structure)
-
-## Overview
-
-🎯 ExamSeat helps teachers manage examinations and create seating plans that reduce the chance of nearby students sharing both the same subject and section.
-
-The ST2 version keeps the existing HTML, CSS, and Vanilla JavaScript interface and adds a Node.js/Express backend with MongoDB persistence, JWT authentication, and bcrypt password hashing.
-
-> 🧠 **Architecture note**  
-> Vanilla JavaScript remains the frontend. Express is the server framework. The seating algorithm still runs in the browser, and the generated plan is saved through the API to MongoDB.
+Built with React, TypeScript, Vite, Express, MongoDB (Mongoose), JWT, and bcryptjs.
 
 ## Features
 
-| Area | What it supports |
-| --- | --- |
-| 🔐 Accounts | Student and teacher sign-up and login |
-| 👨‍🎓 Students | Add, update, delete, list, and import student records from JSON |
-| 🏫 Rooms | Standard grid rooms and bench-style rooms with calculated capacities |
-| 📝 Examinations | Create and manage exams; assign students and rooms |
-| 🗓️ Scheduling | Check for room time conflicts between examinations |
-| 🪑 Seating | Generate, review, finalize, and print seating plans |
-| 🚦 Conflict checks | Detect adjacency, missing or duplicate students, duplicate seats, invalid rooms, and capacity problems |
-| 💾 Persistence | Keep application records in MongoDB across browser sessions |
-
-### 🚫 Seating rule
-
-The algorithm tries to keep students with the **same subject and the same section** apart. It checks the four direct neighbours—front, back, left, and right. Diagonal seats do not count as adjacent.[...]
+- **Accounts and roles:** Student and teacher sign-up and login. Teacher registration requires a shared registration code from `.env`.
+- **Students:** Add, search, delete, and bulk import student records from a JSON file.
+- **Rooms:** Supports both standard grid classrooms (rows x columns) and bench classrooms (2 students per bench) with automatic capacity calculation.
+- **Examinations:** Create exams, assign students and rooms, and prevent room double-booking across overlapping exam times.
+- **Seating plans:** Generates room-wise seating layouts while avoiding placing students from the same section and subject directly next to each other (front, back, left, or right).
+- **Review and finalization:** Flags missing students, duplicates, capacity issues, and adjacency conflicts before locking a plan. Finalized plans can be printed and become visible to students.
+- **Student portal:** Students search by Student ID, name, and exam to view their room, seat number, and a visual seat map of their classroom.
 
 ## How it works
 
-```text
-Browser interface                  Express API                    MongoDB
-HTML · CSS · Vanilla JS  ──JSON──▶  Auth + application routes ──▶  Stored records
-Seating algorithm        ◀────────  JWT-protected responses       Accounts, students,
-                                                                   rooms, exams, plans
-```
+The frontend is a React + TypeScript single-page app built with Vite. The seating algorithm and conflict checks run client-side, and the generated plans are saved through the Express REST API to MongoDB.
 
-After login, the browser keeps the JWT in Local Storage and sends it with protected API requests. Student, room, examination, and seating-plan data is stored in MongoDB. Local Storage is used for the [...]
+In development, `server/index.js` mounts Vite in middleware mode so both the React frontend and `/api/*` endpoints run on port `3000`. In production, Express serves the compiled `dist/` bundle directly.
 
-## Get started
+## Local setup
 
-### ✅ Requirements
+### Requirements
 
-- Node.js with npm
-- A running MongoDB server, either local MongoDB or a MongoDB Atlas cluster
+- Node.js and npm
+- MongoDB (local service or MongoDB Atlas)
 
-> 🔎 **MongoDB Compass is a viewer.** It lets you inspect MongoDB data, but it does not start the database server. A local MongoDB service or an available Atlas cluster is needed for ExamSeat to con[...]
+> If `MONGODB_URI` is left blank, the server still starts using an in-memory fallback store so you can test the app right away, though data resets when the server restarts.
 
-### 1️⃣ Install dependencies
-
-Open a terminal in the project folder—the folder containing `package.json`—and run:
+### 1. Install dependencies
 
 ```sh
 npm install
 ```
 
-If Windows PowerShell blocks `npm` because of its script execution policy, use:
+On Windows PowerShell, if `npm` is blocked by execution policy, use `npm.cmd install`.
 
-```powershell
-npm.cmd install
-```
+### 2. Add environment variables
 
-### 2️⃣ Configure the environment
-
-Create a `.env` file in the project root:
+Create a `.env` file in the project root (see `.env.example`):
 
 ```dotenv
 MONGODB_URI=mongodb://127.0.0.1:27017/examseat
@@ -92,84 +49,75 @@ PORT=3000
 TEACHER_REGISTRATION_CODE=choose-a-private-registration-code
 ```
 
-For Atlas, replace `MONGODB_URI` with the connection string provided by your cluster. Keep `.env` private: do not commit it or share its values.
+Do not commit `.env`.
 
-### 3️⃣ Start MongoDB and ExamSeat
+### 3. Run the app
 
-Make sure the local MongoDB service is running, or that your Atlas cluster is available. Then start the app:
+For development (Express API + Vite dev middleware on port 3000):
 
 ```sh
+npm run dev
+```
+
+For a production build:
+
+```sh
+npm run build
 npm start
 ```
 
-In Windows PowerShell, use `npm.cmd start` if `npm start` is blocked. Keep the terminal open while using the site.
+Type-check the frontend:
 
-Open **[http://localhost:3000](http://localhost:3000)** in your browser.
-
-To restart the server automatically when server files change, run `npm run dev` (or `npm.cmd run dev` in PowerShell).
-
-### 4️⃣ View the database in Compass
-
-For the local setup above, connect Compass to:
-
-```text
-mongodb://localhost:27017
+```sh
+npm run lint
 ```
 
-The database is named `examseat`. MongoDB creates it when the app first saves a record, such as when you register an account.
+Open `http://localhost:3000` in your browser.
 
-## Accounts and authentication
+## Authentication
 
-🔐 Use **Create an account** on the login page. Passwords must be at least six characters. Choose `student` or `teacher`; teacher sign-up also requires the code configured in `TEACHER_REGISTRATION_C[...]
-
-- **bcryptjs** hashes passwords before they are stored. The API does not return the password or its hash.
-- **JWT** is a signed login token. The browser stores it in Local Storage and sends it with protected requests.
-- The token expires after the period configured by `JWT_EXPIRES_IN` (seven days in the example).
-
-Protected requests use this header:
+- Passwords must be at least 6 characters and are hashed with `bcryptjs` before saving.
+- Logging in returns a signed JWT (`examSeatToken` in `localStorage`) that is sent in the `Authorization` header for protected requests:
 
 ```http
-Authorization: Bearer <your-token>
+Authorization: Bearer <token>
 ```
 
-## API reference
+- Both students and teachers can read records; creating, updating, deleting, and finalizing require a teacher account.
 
-🌐 Local base URL: `http://localhost:3000`
+## API endpoints
 
-| Method | Endpoint | Access | Purpose |
+Base URL: `http://localhost:3000`
+
+| Method | Endpoint | Access | Description |
 | --- | --- | --- | --- |
-| `POST` | `/api/auth/signup` | Public | Create a student or teacher account |
-| `POST` | `/api/auth/login` | Public | Sign in and receive a JWT |
-| `GET` | `/api/auth/me` | Signed in | Get the current account |
-| `GET` | `/api/students` | Signed in | List students |
-| `POST` | `/api/students` | Teacher | Create a student |
+| `POST` | `/api/auth/signup` | Public | Register a student or teacher account |
+| `POST` | `/api/auth/login` | Public | Log in and get a JWT |
+| `GET` | `/api/auth/me` | Signed in | Get current account details |
+| `GET` | `/api/students` | Signed in | List all students |
+| `POST` | `/api/students` | Teacher | Add a student |
 | `PUT` / `DELETE` | `/api/students/:id` | Teacher | Update or delete a student |
-| `POST` | `/api/students/import` | Teacher | Import a JSON array of students |
-| `GET` | `/api/rooms` | Signed in | List rooms |
-| `POST` | `/api/rooms` | Teacher | Create a room |
+| `POST` | `/api/students/import` | Teacher | Import an array of students from JSON |
+| `GET` | `/api/rooms` | Signed in | List all rooms |
+| `POST` | `/api/rooms` | Teacher | Add a room |
 | `PUT` / `DELETE` | `/api/rooms/:id` | Teacher | Update or delete a room |
-| `GET` | `/api/examinations` | Signed in | List examinations |
+| `GET` | `/api/examinations` | Signed in | List all examinations |
 | `GET` | `/api/examinations/:id` | Signed in | Get one examination |
 | `POST` | `/api/examinations` | Teacher | Create an examination |
 | `PUT` / `DELETE` | `/api/examinations/:id` | Teacher | Update or delete an examination |
-| `PUT` | `/api/examinations/:id/students` | Teacher | Assign student IDs to an examination |
-| `PUT` | `/api/examinations/:id/rooms` | Teacher | Assign room IDs to an examination |
-| `GET` | `/api/seating-plans` | Signed in | List seating plans |
+| `PUT` | `/api/examinations/:id/students` | Teacher | Assign students to an examination |
+| `PUT` | `/api/examinations/:id/rooms` | Teacher | Assign rooms to an examination |
+| `GET` | `/api/seating-plans` | Signed in | List all seating plans |
 | `GET` | `/api/seating-plans/:id` | Signed in | Get one seating plan |
-| `GET` | `/api/seating-plans/exam/:examId` | Signed in | Get the latest plan for an examination |
-| `POST` | `/api/seating-plans` | Teacher | Save a generated plan |
-| `PUT` | `/api/seating-plans/:id/finalize` | Teacher | Finalize a plan |
-| `DELETE` | `/api/seating-plans/:id` | Teacher | Delete a plan |
+| `GET` | `/api/seating-plans/exam/:examId` | Signed in | Get the latest plan for an exam |
+| `POST` | `/api/seating-plans` | Teacher | Save a generated seating plan |
+| `PUT` | `/api/seating-plans/:id/finalize` | Teacher | Lock/finalize a seating plan |
+| `DELETE` | `/api/seating-plans/:id` | Teacher | Delete a seating plan |
 
-All endpoints except sign-up and login require a valid JWT. Both signed-in roles can use the read endpoints; write endpoints require a teacher account. Requests and responses use JSON. Missing or inva[...]
+## Testing with Postman
 
-## Try it in Postman
-
-### 1️⃣ Get a token
-
-1. Start the server and create a teacher account in the website using the registration code from `.env`.
-2. In Postman, create a **POST** request to `http://localhost:3000/api/auth/login`.
-3. Choose **Body → raw → JSON** and enter your account details:
+1. Sign up as a teacher in the app using your `TEACHER_REGISTRATION_CODE`.
+2. Send `POST http://localhost:3000/api/auth/login` with JSON body:
 
    ```json
    {
@@ -178,78 +126,40 @@ All endpoints except sign-up and login require a valid JWT. Both signed-in roles
    }
    ```
 
-4. Select **Send**. A successful response has status `200` and includes `token` and `account`. Copy only the value of `token` from the response body—without quotation marks.
-
-### 2️⃣ Send a protected request
-
-Create a **GET** request to `http://localhost:3000/api/students`. Under **Authorization**, select **Bearer Token**, paste the token into the **Token** field, and select **Send**. A successful request [...]
-
-### 3️⃣ Test create, read, update, and delete
-
-Keep the teacher token set as **Bearer Token** for each request.
-
-1. Create a **POST** request to `http://localhost:3000/api/students` and send this JSON under **Body → raw → JSON**:
-
-   ```json
-   {
-     "name": "Postman Test Student",
-     "studentId": "TEST-001",
-     "subject": "Maths",
-     "section": "A",
-     "course": "Example Course"
-   }
-   ```
-
-   A successful request returns status `201`. Copy the new student's `_id` from the response.
-
-2. Send **GET** `http://localhost:3000/api/students` and confirm the test record appears.
-3. Send **PUT** `http://localhost:3000/api/students/<copied-id>` with the same JSON (you can change the name). A successful update returns status `200`.
-4. Send **DELETE** `http://localhost:3000/api/students/<copied-id>`. A successful delete returns status `200`. Send GET again to confirm the test record is gone.
-
-Use a dummy record for this walkthrough so real student data is not deleted.
-
-### 4️⃣ Check access control
-
-- Send `GET /api/students` without a token: expected status `401`.
-- Try a teacher-only write with a student token: expected status `403`.
-
-> 🔒 Keep passwords, JWTs, and `.env` values private. Do not paste them into public chats or reports.
-
-## MongoDB data
-
-🗃️ Mongoose models store accounts, students, rooms, examinations, and seating plans in the database named in `MONGODB_URI`. Account responses omit the password hash. A seating plan stores room la[...]
+3. Copy the `token` from the response and set it under **Authorization -> Bearer Token** for subsequent requests.
+4. Test CRUD against `/api/students` (for example, `POST` a test student, `GET` to verify it, `PUT` to edit, and `DELETE` to clean up).
+5. Requests without a token return `401`, and teacher-only routes called with a student token return `403`.
 
 ## Project structure
 
 ```text
+index.html                              Vite entry HTML
+styles.css                              Application styles
+vite.config.mjs                         Vite configuration
+tsconfig.json                           TypeScript configuration
+package.json                            Dependencies and scripts
+src/
+├── main.tsx                            React root mount
+├── App.tsx                             Role-based routing (auth, teacher, student)
+├── types.ts                            Shared TypeScript interfaces
+├── lib/
+│   ├── api.ts                          Fetch helpers, session storage, date/time formatting
+│   └── seatingAlgorithm.ts             Seating placement and conflict checks
+├── pages/
+│   ├── AuthPage.tsx                    Login and registration views
+│   ├── TeacherWorkspace.tsx            Dashboard, exams, students, and rooms
+│   └── StudentPortal.tsx               Seat finder and room visualisation
+└── components/
+    └── teacher/
+        ├── ExaminationWorkspaces.tsx   Assign students and rooms to an exam
+        └── SeatingPlansSection.tsx     Plan generation, review, room tabs, and finalization
 server/
-├── index.js                  Express app, MongoDB connection, static-file hosting
+├── index.js                            Express server, Vite middleware / dist hosting, MongoDB startup
+├── config.js                           Environment defaults
+├── lib/
+│   └── createModel.js                  Mongoose wrapper with in-memory fallback
 ├── middleware/
-│   └── auth.js               JWT verification and teacher-role check
-├── models/                   Mongoose schemas
-└── routes/                   Authentication and application API routes
-auth.js                       Browser sign-up/login and JWT storage
-teacher.js                    Teacher dashboard and API integration
-student.js                    Student portal and API integration
-seating-algorithm.js          Browser-side plan generation and checks
-index.html                    Login and account registration
-teacher.html                  Teacher dashboard
-student.html                  Student portal
-package.json                  Scripts and dependencies
+│   └── auth.js                         JWT auth and teacher-role guard
+├── models/                             Account, Student, Room, Examination, SeatingPlan schemas
+└── routes/                             Express API routes
 ```
-
-## Development notes
-
-- `npm start` runs `server/index.js`.
-- `npm run dev` runs the server with Node's watch mode.
-- Seating-plan generation and review run in the browser; the API saves and retrieves plans in MongoDB.
-- The `test` script in `package.json` is a placeholder. No automated test suite is configured there.
-
-## Project phases
-
-| Phase | Description |
-| --- | --- |
-| **ST1** | Browser prototype, seating algorithm, and Local Storage-based persistence |
-| **ST2** | Express API, MongoDB/Mongoose persistence, bcrypt password hashing, JWT authentication, and frontend integration with the API |
-
-**The ST2 frontend still uses Vanilla JavaScript; it is not a React application.**

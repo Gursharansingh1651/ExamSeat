@@ -63,4 +63,16 @@ const roomSchema = new mongoose.Schema(
   }
 );
 
-module.exports = mongoose.model("Room", roomSchema);
+const createModel = require("../lib/createModel");
+
+module.exports = createModel(mongoose.model("Room", roomSchema), {
+  defaults: {
+    columns: 0,
+    benchesPerRow: 0,
+    studentsPerBench: 2,
+    capacity: 0,
+  },
+  normalize(doc) {
+    if (typeof doc.name === "string") doc.name = doc.name.trim();
+  },
+});

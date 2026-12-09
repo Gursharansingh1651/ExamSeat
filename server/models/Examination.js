@@ -72,4 +72,17 @@ const examinationSchema = new mongoose.Schema(
   }
 );
 
-module.exports = mongoose.model("Examination", examinationSchema);
+const createModel = require("../lib/createModel");
+
+module.exports = createModel(mongoose.model("Examination", examinationSchema), {
+  defaults: {
+    description: "",
+    studentIds: () => [],
+    roomIds: () => [],
+    status: "Upcoming",
+  },
+  normalize(doc) {
+    if (typeof doc.name === "string") doc.name = doc.name.trim();
+    if (typeof doc.subject === "string") doc.subject = doc.subject.trim();
+  },
+});

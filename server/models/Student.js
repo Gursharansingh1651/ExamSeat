@@ -53,4 +53,15 @@ const studentSchema = new mongoose.Schema(
   }
 );
 
-module.exports = mongoose.model("Student", studentSchema);
+const createModel = require("../lib/createModel");
+
+module.exports = createModel(mongoose.model("Student", studentSchema), {
+  defaults: { course: "" },
+  normalize(doc) {
+    if (typeof doc.name === "string") doc.name = doc.name.trim();
+    if (typeof doc.studentId === "string") doc.studentId = doc.studentId.trim();
+    if (typeof doc.subject === "string") doc.subject = doc.subject.trim();
+    if (typeof doc.section === "string") doc.section = doc.section.trim();
+    if (typeof doc.course === "string") doc.course = doc.course.trim();
+  },
+});

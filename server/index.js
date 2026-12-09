@@ -18,7 +18,7 @@ const mongoose = require("mongoose");
 require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
 
 const app  = express();
-const PORT = process.env.PORT || 3000;
+const PORT = 3000;
 
 
 /* =========================================================
@@ -34,16 +34,6 @@ app.use(express.json());
 
 /* Parse URL-encoded bodies (form submissions) */
 app.use(express.urlencoded({ extended: true }));
-
-
-/* =========================================================
-   STATIC FILES
-   Serve the existing frontend from the project root so that
-   opening http://localhost:3000 shows index.html just like
-   opening it directly in the browser did before.
-   ========================================================= */
-
-app.use(express.static(path.join(__dirname, "..")));
 
 
 /* =========================================================
@@ -64,38 +54,77 @@ app.use("/api/seating-plans", seatingPlanRoutes);
 
 
 /* =========================================================
-   CATCH-ALL — serve index.html for any non-API route
-   (lets the frontend handle its own routing)
+   START SERVER, FRONTEND (VITE / DIST) & OPTIONAL MONGODB
    ========================================================= */
 
-app.get(/^(?!\/api).*/, function (req, res) {
-  res.sendFile(path.join(__dirname, "..", "index.html"));
-});
+mongoose.set("bufferCommands", false);
 
-
-/* =========================================================
-   GLOBAL ERROR HANDLER
-   ========================================================= */
-
-app.use(function (err, req, res, _next) {
-  console.error("Unhandled error:", err);
-  res.status(500).json({ message: "Internal server error." });
-});
-
-
-/* =========================================================
-   CONNECT TO MONGODB, THEN START SERVER
-   ========================================================= */
-
-mongoose
-  .connect(process.env.MONGODB_URI)
-  .then(function () {
-    console.log("Connected to MongoDB:", process.env.MONGODB_URI);
-    app.listen(PORT, function () {
-      console.log(`ExamSeat server running at http://localhost:${PORT}`);
+async function startServer() {
+  if (process.env.NODE_ENV === "production") {
+    const distDir = path.join(__dirname, "..", "dist");
+    app.use(express.static(distDir));
+    app.get(/^(?!\/api).*/, function (_req, res) {
+      res.sendFile(path.join(distDir, "index.html"));
     });
-  })
-  .catch(function (error) {
-    console.error("MongoDB connection failed:", error.message);
-    process.exit(1);
+  } else {
+    const { createServer } = await import("vite");
+    const vite = await createServer({
+      root: path.join(__dirname, ".."),
+      server: { middlewareMode: true, hmr: false, ws: false },
+      appType: "spa",
+    });
+    app.use(vite.middlewares);
+  }
+
+  /* =========================================================
+     GLOBAL ERROR HANDLER
+     ========================================================= */
+
+  app.use(function (err, req, res, next) {
+    if (
+      err &&
+      (err.name === "MongooseError" ||
+        err.name === "MongoNetworkError" ||
+        (err.message && err.message.includes("buffering timed out")))
+    ) {
+      console.warn("[AI Studio] Database offline — returning fallback response");
+      if (req.method === "GET") {
+        return res.json(req.path.endsWith("s") || req.path.endsWith("s/") ? [] : {});
+      }
+      return res.status(503).json({ message: "Service temporarily unavailable (database offline)." });
+    }
+    next(err);
   });
+
+  app.use(function (err, req, res, _next) {
+    console.error("Unhandled error:", err);
+    res.status(500).json({ message: "Internal server error." });
+  });
+
+  app.listen(PORT, "0.0.0.0", function () {
+    console.log(`ExamSeat server running at http://0.0.0.0:${PORT}`);
+  });
+
+  if (process.env.MONGODB_URI) {
+    mongoose
+      .connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 })
+      .then(function () {
+        console.log("Connected to MongoDB");
+      })
+      .catch(function (error) {
+        console.warn(
+          "MongoDB not connected — running with in-memory fallback store:",
+          error.message
+        );
+      });
+  } else {
+    console.warn(
+      "MONGODB_URI not set — running with in-memory fallback store."
+    );
+  }
+}
+
+startServer().catch(function (error) {
+  console.error("Failed to start ExamSeat server:", error);
+  process.exit(1);
+});

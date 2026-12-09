@@ -101,4 +101,31 @@ accountSchema.methods.toJSON = function () {
 };
 
 
-module.exports = mongoose.model("Account", accountSchema);
+const createModel = require("../lib/createModel");
+
+const AccountMongoose = mongoose.model("Account", accountSchema);
+
+module.exports = createModel(AccountMongoose, {
+  normalize(doc) {
+    if (typeof doc.name === "string") doc.name = doc.name.trim();
+    if (typeof doc.identifier === "string") {
+      doc.identifier = doc.identifier.trim().toLowerCase();
+    }
+  },
+  async beforeSave(doc, isNew) {
+    if (isNew && doc.password && !String(doc.password).startsWith("$2")) {
+      const salt = await bcrypt.genSalt(10);
+      doc.password = await bcrypt.hash(doc.password, salt);
+    }
+  },
+  methods: {
+    async comparePassword(plaintext) {
+      return bcrypt.compare(plaintext, this.password);
+    },
+    toJSON() {
+      const obj = this.toObject();
+      delete obj.password;
+      return obj;
+    },
+  },
+});

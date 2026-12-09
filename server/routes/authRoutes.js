@@ -16,6 +16,11 @@ const express = require("express");
 const jwt     = require("jsonwebtoken");
 const Account = require("../models/Account");
 const { requireAuth } = require("../middleware/auth");
+const {
+  JWT_SECRET,
+  JWT_EXPIRES_IN,
+  TEACHER_REGISTRATION_CODE
+} = require("../config");
 
 const router = express.Router();
 
@@ -32,8 +37,8 @@ function signToken(account) {
       identifier: account.identifier,
       role:       account.role
     },
-    process.env.JWT_SECRET,
-    { expiresIn: process.env.JWT_EXPIRES_IN || "7d" }
+    JWT_SECRET,
+    { expiresIn: JWT_EXPIRES_IN }
   );
 }
 
@@ -73,7 +78,7 @@ router.post("/signup", async function (req, res) {
     /* --- teacher registration code check --- */
 
     if (role === "teacher") {
-      const validCode = process.env.TEACHER_REGISTRATION_CODE || "EXAMSEAT-TEACHER";
+      const validCode = TEACHER_REGISTRATION_CODE;
       if (!teacherCode || teacherCode.trim() !== validCode) {
         return res.status(400).json({ message: "Invalid teacher registration code." });
       }
